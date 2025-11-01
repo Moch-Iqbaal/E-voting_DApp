@@ -1,0 +1,177 @@
+#pragma version 11
+#pragma typetrack false
+
+// algopy.arc4.ARC4Contract.approval_program() -> uint64:
+main:
+    intcblock 1 0 2
+    bytecblock "candidates" "admin" "voters"
+    txn ApplicationID
+    bnz main_after_if_else@2
+    // smart_contracts/evoting/contract.py:10-11
+    // # Admin = pembuat kontrak
+    // self.admin = Global.creator_address
+    bytec_1 // "admin"
+    global CreatorAddress
+    app_global_put
+
+main_after_if_else@2:
+    // smart_contracts/evoting/contract.py:4
+    // class EVoting(ARC4Contract):
+    txn NumAppArgs
+    bz main___algopy_default_create@12
+    txn OnCompletion
+    !
+    assert // OnCompletion must be NoOp
+    txn ApplicationID
+    assert
+    pushbytess 0x5cfa6829 0x81f27f4d 0x29b355da // method "add_candidate(string)void", method "vote(string)void", method "get_votes(string)uint64"
+    txna ApplicationArgs 0
+    match add_candidate vote get_votes
+    err
+
+main___algopy_default_create@12:
+    txn OnCompletion
+    !
+    txn ApplicationID
+    !
+    &&
+    assert // OnCompletion must be NoOp && can only call when creating
+    intc_0 // 1
+    return
+
+
+// smart_contracts.evoting.contract.EVoting.add_candidate[routing]() -> void:
+add_candidate:
+    // smart_contracts/evoting/contract.py:13
+    // @abimethod()
+    txna ApplicationArgs 1
+    dup
+    intc_1 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/evoting/contract.py:18
+    // assert Txn.sender == self.admin, "Hanya admin yang boleh menambah kandidat"
+    txn Sender
+    intc_1 // 0
+    bytec_1 // "admin"
+    app_global_get_ex
+    assert // check self.admin exists
+    ==
+    assert // Hanya admin yang boleh menambah kandidat
+    // smart_contracts/evoting/contract.py:19
+    // self.candidates[name] = UInt64(0)
+    bytec_0 // "candidates"
+    swap
+    concat
+    intc_1 // 0
+    itob
+    box_put
+    // smart_contracts/evoting/contract.py:13
+    // @abimethod()
+    intc_0 // 1
+    return
+
+
+// smart_contracts.evoting.contract.EVoting.vote[routing]() -> void:
+vote:
+    // smart_contracts/evoting/contract.py:21
+    // @abimethod()
+    txna ApplicationArgs 1
+    dup
+    intc_1 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/evoting/contract.py:26-28
+    // # BoxMap doesn't expose a .contains method for the typechecker;
+    // # use the `in` / `not in` operator which maps to __contains__.
+    // assert Txn.sender not in self.voters, "Kamu sudah voting!"
+    bytec_2 // "voters"
+    txn Sender
+    concat
+    box_len
+    bury 1
+    !
+    assert // Kamu sudah voting!
+    // smart_contracts/evoting/contract.py:29
+    // assert candidate in self.candidates, "Kandidat tidak ditemukan!"
+    bytec_0 // "candidates"
+    swap
+    concat
+    dup
+    box_len
+    bury 1
+    assert // Kandidat tidak ditemukan!
+    // smart_contracts/evoting/contract.py:31
+    // self.candidates[candidate] = self.candidates[candidate] + UInt64(1)
+    dup
+    box_get
+    pop
+    btoi
+    intc_0 // 1
+    +
+    itob
+    box_put
+    // smart_contracts/evoting/contract.py:32
+    // self.voters[Txn.sender] = UInt64(1)
+    bytec_2 // "voters"
+    txn Sender
+    concat
+    intc_0 // 1
+    itob
+    box_put
+    // smart_contracts/evoting/contract.py:21
+    // @abimethod()
+    intc_0 // 1
+    return
+
+
+// smart_contracts.evoting.contract.EVoting.get_votes[routing]() -> void:
+get_votes:
+    // smart_contracts/evoting/contract.py:34
+    // @abimethod()
+    txna ApplicationArgs 1
+    dup
+    intc_1 // 0
+    extract_uint16 // on error: invalid array length header
+    intc_2 // 2
+    +
+    dig 1
+    len
+    ==
+    assert // invalid number of bytes for arc4.dynamic_array<arc4.uint8>
+    extract 2 0
+    // smart_contracts/evoting/contract.py:39
+    // assert candidate in self.candidates, "Kandidat tidak ditemukan!"
+    bytec_0 // "candidates"
+    swap
+    concat
+    dup
+    box_len
+    bury 1
+    assert // Kandidat tidak ditemukan!
+    // smart_contracts/evoting/contract.py:40
+    // return self.candidates[candidate]
+    box_get
+    pop
+    btoi
+    // smart_contracts/evoting/contract.py:34
+    // @abimethod()
+    itob
+    pushbytes 0x151f7c75
+    swap
+    concat
+    log
+    intc_0 // 1
+    return
